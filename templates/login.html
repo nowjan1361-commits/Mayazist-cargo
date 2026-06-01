@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ورود - سیستم مدیریت ورود کالا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
+  background: linear-gradient(135deg, #0D47A1 0%, #1565C0 50%, #1976D2 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  direction: rtl;
+}
+.login-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 40px 36px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.login-logo {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.login-logo .icon { font-size: 3rem; }
+.login-logo h1 { font-size: 1.4rem; font-weight: 700; color: #1565C0; margin-top: 8px; }
+.login-logo p { color: #78909C; font-size: .85rem; margin-top: 4px; }
+.form-group { margin-bottom: 18px; }
+label { display: block; font-size: .88rem; font-weight: 600; color: #37474F; margin-bottom: 6px; }
+input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid #E0E7EF;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: .95rem;
+  outline: none;
+  transition: border-color .2s;
+}
+input:focus { border-color: #1565C0; box-shadow: 0 0 0 3px rgba(21,101,192,0.1); }
+.btn-login {
+  width: 100%;
+  padding: 13px;
+  background: #1565C0;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s;
+  margin-top: 6px;
+}
+.btn-login:hover { background: #0D47A1; }
+.error-msg {
+  background: #FFEBEE;
+  color: #C62828;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: .88rem;
+  margin-bottom: 16px;
+  display: none;
+}
+</style>
+</head>
+<body>
+<div class="login-box">
+  <div class="login-logo">
+    <div class="icon">📦</div>
+    <h1>مایازیست</h1>
+    <p>سیستم مدیریت ورود کالا</p>
+  </div>
+  <div class="error-msg" id="errMsg"></div>
+  <div class="form-group">
+    <label>نام کاربری</label>
+    <input type="text" id="username" placeholder="نام کاربری را وارد کنید" autofocus>
+  </div>
+  <div class="form-group">
+    <label>رمز عبور</label>
+    <input type="password" id="password" placeholder="رمز عبور را وارد کنید" onkeydown="if(event.key==='Enter') doLogin()">
+  </div>
+  <button class="btn-login" onclick="doLogin()">ورود به سیستم</button>
+</div>
+<script>
+async function doLogin() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  if (!username || !password) { showErr('نام کاربری و رمز عبور را وارد کنید'); return; }
+  const res = await fetch('/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  const data = await res.json();
+  if (data.success) {
+    window.location = '/';
+  } else {
+    showErr(data.msg || 'خطا در ورود');
+  }
+}
+function showErr(msg) {
+  const el = document.getElementById('errMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>

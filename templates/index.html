@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سیستم مدیریت ورود کالا — مایازیست</title>
+<link rel="stylesheet" href="/static/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">📦</div>
+    <div class="sidebar-logo-text">
+      <span class="name">مایازیست</span>
+      <span class="sub">سیستم مدیریت کالا</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-group-label">اصلی</div>
+    <a href="#" class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">📊</span> داشبورد
+    </a>
+    <a href="#" class="nav-item" onclick="showPage('list')">
+      <span class="nav-icon">📋</span> لیست کالاها
+    </a>
+    <a href="#" class="nav-item" onclick="showPage('shenasname')">
+      <span class="nav-icon">🗂️</span> شناسنامه کالا
+    </a>
+    <div class="nav-group-label">ابزارها</div>
+    <a href="#" class="nav-item" onclick="showPage('reports')">
+      <span class="nav-icon">📑</span> گزارشات
+    </a>
+    <a href="#" class="nav-item editor-only" onclick="showPage('form')">
+      <span class="nav-icon">➕</span> ثبت کالای جدید
+    </a>
+    <div class="nav-group-label admin-only">مدیریت</div>
+    <a href="#" class="nav-item admin-only" onclick="showPage('users')">
+      <span class="nav-icon">👥</span> کاربران
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">👤</div>
+      <div class="user-info-text">
+        <div id="sidebarUsername"></div>
+        <div id="sidebarRole"></div>
+      </div>
+    </div>
+    <a href="/logout" class="logout-btn">خروج</a>
+  </div>
+</div>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-content" id="mainContent">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <h2 class="page-title" id="pageTitle">داشبورد</h2>
+    <div class="topbar-actions">
+      <button class="btn btn-success btn-sm" onclick="exportExcel()">📥 خروجی اکسل</button>
+
+      <!-- Notification Bell -->
+      <div class="notif-wrapper">
+        <div class="notif-btn" id="notifBell" onclick="toggleNotifDropdown()">
+          🔔
+          <span class="notif-badge" id="notifBadge">0</span>
+        </div>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="notif-header">
+            <span>🔔 اعلان‌ها</span>
+            <span class="notif-read-all" onclick="markAllRead()">همه را خوانده‌شده کن</span>
+          </div>
+          <div class="notif-list" id="notifList">
+            <div class="notif-empty">اعلانی وجود ندارد</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DASHBOARD ═══ -->
+  <div id="page-dashboard" class="page active">
+    <div class="stats-grid">
+      <div class="stat-card amber">
+        <div class="stat-icon-wrap">📦</div>
+        <div><div class="stat-value" id="stat-total">0</div><div class="stat-label">کل کالاها</div></div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon-wrap">✅</div>
+        <div><div class="stat-value" id="stat-rasid">0</div><div class="stat-label">رسید شده</div></div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon-wrap">⏳</div>
+        <div><div class="stat-value" id="stat-pending">0</div><div class="stat-label">در انتظار رسید</div></div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-icon-wrap">🗂️</div>
+        <div><div class="stat-value" id="stat-shenasname">0</div><div class="stat-label">شناسنامه‌ها</div></div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-card-title">وضعیت رسیدها</div><canvas id="chartStatus"></canvas></div>
+      <div class="chart-card"><div class="chart-card-title">طبقه‌بندی کالا</div><canvas id="chartCategory"></canvas></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-card-title">نوع ورود</div><canvas id="chartType"></canvas></div>
+      <div class="chart-card"><div class="chart-card-title">وضعیت شناسنامه‌ها</div><canvas id="chartShenasname"></canvas></div>
+    </div>
+
+    <!-- تاخیرها accordion -->
+    <div class="accordion-card">
+      <div class="accordion-header" onclick="toggleAccordion('acc-takhir')">
+        <div class="accordion-header-left">
+          <div class="accordion-header-icon" style="background:var(--amber-dim)">⏱️</div>
+          <div>
+            <div class="accordion-title">گزارش تاخیرها و فاصله زمانی</div>
+            <div class="accordion-subtitle">فاصله اعلام نیاز تا تامین و تاخیرهای فرآیندی</div>
+          </div>
+        </div>
+        <div class="accordion-meta">
+          <span class="accordion-count" id="takhir-count">—</span>
+          <span class="accordion-arrow" id="arrow-acc-takhir">▼</span>
+        </div>
+      </div>
+      <div class="accordion-body" id="acc-takhir" style="display:none">
+        <div class="table-wrapper">
+          <table class="table">
+            <thead><tr>
+              <th>کد کالا</th><th>شرح کالا</th>
+              <th>فاصله اعلام نیاز تا تامین</th>
+              <th>تاخیر صدور درخواست</th>
+              <th>تاخیر تصویب درخواست</th>
+              <th>تاخیر مجوز بعد از تصویب</th>
+              <th>تاخیر مجوز بعد از ورود</th>
+            </tr></thead>
+            <tbody id="takhirBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- آخرین کالاها -->
+    <div class="data-card">
+      <div class="section-header">
+        <div class="section-title">آخرین کالاهای ثبت‌شده</div>
+      </div>
+      <div class="table-wrapper">
+        <table class="table"><thead><tr>
+          <th>کد کالا</th><th>شرح کالا</th><th>تعداد</th><th>وضعیت</th><th>مرحله</th><th>تاریخ ورود</th>
+        </tr></thead><tbody id="recentBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- آخرین شناسنامه‌ها -->
+    <div class="data-card">
+      <div class="section-header">
+        <div class="section-title">آخرین شناسنامه‌های ثبت‌شده</div>
+        <button class="btn btn-outline btn-sm" onclick="showPage('shenasname')">مشاهده همه</button>
+      </div>
+      <div class="table-wrapper">
+        <table class="table"><thead><tr>
+          <th>کد کالا</th><th>عنوان کالا</th><th>گروه</th><th>نوع</th><th>وضعیت</th><th>ویرایش</th>
+        </tr></thead><tbody id="recentShenasname"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ LIST ═══ -->
+  <div id="page-list" class="page">
+    <div class="list-toolbar">
+      <input type="text" id="searchInput" class="search-input" placeholder="🔍 جستجو در کالاها..." oninput="filterTable()">
+      <select id="filterStatus" class="filter-select" onchange="filterTable()">
+        <option value="">همه وضعیت‌ها</option>
+        <option>رسید شده</option><option>در انتظار رسید</option><option>مرجوعی</option>
+      </select>
+      <select id="filterStage" class="filter-select" onchange="filterTable()">
+        <option value="">همه مراحل</option>
+        <option>بسته</option><option>باز</option><option>در جریان</option>
+      </select>
+    </div>
+    <div class="data-card" style="padding:0">
+      <div class="table-wrapper">
+        <table class="table">
+          <thead><tr>
+            <th>ردیف</th><th>کد کالا</th><th>شرح کالا</th><th>طبقه</th>
+            <th>نوع ورود</th><th>تعداد</th><th>درخواست‌کننده</th><th>تامین‌کننده</th>
+            <th>تاریخ ورود</th><th>وضعیت</th><th>مرحله</th><th>عملیات</th>
+          </tr></thead>
+          <tbody id="mainBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SHENASNAME ═══ -->
+  <div id="page-shenasname" class="page">
+    <div class="mini-stats">
+      <div class="mini-stat"><div class="mini-stat-val" id="sh-total">0</div><div class="mini-stat-lbl">کل شناسنامه‌ها</div></div>
+      <div class="mini-stat"><div class="mini-stat-val" id="sh-nahai" style="color:var(--green)">0</div><div class="mini-stat-lbl">نهایی‌شده</div></div>
+      <div class="mini-stat"><div class="mini-stat-val" id="sh-pish" style="color:var(--yellow)">0</div><div class="mini-stat-lbl">پیش‌نویس</div></div>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchShTab('list',this)">📋 لیست</button>
+      <button class="tab-btn editor-only" onclick="switchShTab('form',this)">➕ ثبت جدید</button>
+    </div>
+    <div id="sh-tab-list">
+      <div class="list-toolbar">
+        <input type="text" id="shSearchInput" class="search-input" placeholder="🔍 جستجو..." oninput="filterShenasname()">
+        <select id="shFilterVaziat" class="filter-select" onchange="filterShenasname()">
+          <option value="">همه وضعیت‌ها</option><option>پیش‌نویس</option><option>نهایی</option>
+        </select>
+      </div>
+      <div class="data-card" style="padding:0">
+        <div class="table-wrapper">
+          <table class="table"><thead><tr>
+            <th>#</th><th>کد کالا</th><th>عنوان کالا</th><th>گروه کالا</th><th>نوع کالا</th>
+            <th>واحد سنجش</th><th>واحد درخواست‌کننده</th><th>تاریخ ارسال</th>
+            <th>تاریخ فعال‌سازی</th><th>وضعیت</th><th>آخرین ویرایش</th><th>عملیات</th>
+          </tr></thead><tbody id="shenasname-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+    <div id="sh-tab-form" style="display:none">
+      <div class="form-card">
+        <div class="form-card-title" id="shFormTitle">🗂️ ثبت شناسنامه کالای جدید</div>
+        <input type="hidden" id="sh-editId">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">کد کالا</label><input type="text" id="sh-kod_kala" class="form-input"></div>
+          <div class="form-group"><label class="form-label">عنوان کالا <span class="required">*</span></label><input type="text" id="sh-onvan_kala" class="form-input"></div>
+          <div class="form-group"><label class="form-label">واحد سنجش</label><input type="text" id="sh-vahed_sanjesh" class="form-input" placeholder="عدد، کیلوگرم، ..."></div>
+          <div class="form-group">
+            <label class="form-label">گروه کالا</label>
+            <select id="sh-gorooh_kala" class="form-input">
+              <option value="">انتخاب کنید</option>
+              <option>ملزومات مصرفی</option><option>ملزومات مصرفی فنی</option>
+              <option>قطعات وتاسیسات مکانیکی</option><option>قطعات وتاسیسات الکتریکی</option>
+              <option>ابزارآلات</option><option>پیچ ومهره واتصالات</option>
+              <option>مواد آزمایشگاهی</option><option>ملزومات آزمایشگاهی</option>
+              <option>ملزومات اداری</option><option>ملزومات بسته بندی</option>
+              <option>مواد اولیه</option><option>محصول</option><option>اموال</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">نوع کالا</label>
+            <select id="sh-noe_kala" class="form-input">
+              <option value="">انتخاب کنید</option>
+              <option>مصرفی</option><option>دائمی</option><option>نیمه‌دائمی</option><option>خدماتی</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">تاریخ ارسال شناسنامه</label><input type="text" id="sh-tarikh_ersal" class="form-input" placeholder="1403/01/01"></div>
+          <div class="form-group">
+            <label class="form-label">واحد درخواست‌کننده</label>
+            <select id="sh-vahed_darkhast" class="form-input">
+              <option value="">انتخاب کنید</option>
+              <option>واحد پروژه</option><option>واحد فنی ومهندسی</option><option>واحد IT</option>
+              <option>واحد برنامه ریزی وانبار</option><option>واحد مالی</option>
+              <option>واحد تحقیق وتوسعه</option><option>واحد حراست</option><option>واحد تولید</option>
+              <option>واحد منابع انسانی</option><option>واحد اداری وپشتیبانی</option>
+              <option>مدیریت کارخانه</option><option>واحد بازرگانی</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">تاریخ فعال‌سازی کد</label><input type="text" id="sh-tarikh_faalsazi_kod" class="form-input" placeholder="1403/01/01"></div>
+          <div class="form-group">
+            <label class="form-label">وضعیت</label>
+            <select id="sh-vaziat" class="form-input">
+              <option value="پیش‌نویس">📝 پیش‌نویس (مرحله اول)</option>
+              <option value="نهایی">✅ نهایی (ثبت کامل)</option>
+            </select>
+          </div>
+          <div class="form-group full-width"><label class="form-label">توضیحات</label><textarea id="sh-tozihaat" class="form-input" rows="3"></textarea></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="submitShenasname()">💾 ذخیره</button>
+          <button class="btn btn-secondary" onclick="clearShenasname()">🗑️ پاک کردن</button>
+          <button class="btn btn-outline" onclick="switchShTab('list',document.querySelector('.tab-btn'))">↩️ بازگشت</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ REPORTS ═══ -->
+  <div id="page-reports" class="page">
+
+    <!-- کالاهای بدون مجوز سفارش -->
+    <div class="accordion-card">
+      <div class="accordion-header" onclick="toggleAccordion('acc-no-mojaz')">
+        <div class="accordion-header-left">
+          <div class="accordion-header-icon" style="background:var(--red-dim)">🚫</div>
+          <div>
+            <div class="accordion-title">کالاهای بدون مجوز سفارش خرید</div>
+            <div class="accordion-subtitle">کالاهایی که شماره درخواست خرید ندارند</div>
+          </div>
+        </div>
+        <div class="accordion-meta">
+          <span class="accordion-count badge badge-red" id="count-no-mojaz">—</span>
+          <span class="accordion-arrow" id="arrow-acc-no-mojaz">▼</span>
+        </div>
+      </div>
+      <div class="accordion-body" id="acc-no-mojaz" style="display:none">
+        <div class="table-wrapper">
+          <table class="table"><thead><tr>
+            <th>کد کالا</th><th>شرح کالا</th><th>طبقه</th><th>درخواست‌کننده</th>
+            <th>تاریخ ورود</th><th>وضعیت رسید</th>
+          </tr></thead><tbody id="body-no-mojaz"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- کالاهای بدون اعلام نیاز -->
+    <div class="accordion-card">
+      <div class="accordion-header" onclick="toggleAccordion('acc-no-elam')">
+        <div class="accordion-header-left">
+          <div class="accordion-header-icon" style="background:var(--yellow-dim)">⚠️</div>
+          <div>
+            <div class="accordion-title">کالاهای بدون شماره اعلام نیاز</div>
+            <div class="accordion-subtitle">کالاهایی که اعلام نیاز ثبت نشده</div>
+          </div>
+        </div>
+        <div class="accordion-meta">
+          <span class="accordion-count badge badge-yellow" id="count-no-elam">—</span>
+          <span class="accordion-arrow" id="arrow-acc-no-elam">▼</span>
+        </div>
+      </div>
+      <div class="accordion-body" id="acc-no-elam" style="display:none">
+        <div class="table-wrapper">
+          <table class="table"><thead><tr>
+            <th>کد کالا</th><th>شرح کالا</th><th>طبقه</th><th>درخواست‌کننده</th>
+            <th>شماره درخواست خرید</th><th>تاریخ ورود</th><th>وضعیت</th>
+          </tr></thead><tbody id="body-no-elam"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- کالاهای کسری یا سرک -->
+    <div class="accordion-card">
+      <div class="accordion-header" onclick="toggleAccordion('acc-kasri')">
+        <div class="accordion-header-left">
+          <div class="accordion-header-icon" style="background:var(--purple-dim)">📉</div>
+          <div>
+            <div class="accordion-title">کالاهای با کسری یا سرک خرید</div>
+            <div class="accordion-subtitle">کالاهایی که کسری تعدادی اعلام نیاز دارند</div>
+          </div>
+        </div>
+        <div class="accordion-meta">
+          <span class="accordion-count badge badge-purple" id="count-kasri">—</span>
+          <span class="accordion-arrow" id="arrow-acc-kasri">▼</span>
+        </div>
+      </div>
+      <div class="accordion-body" id="acc-kasri" style="display:none">
+        <div class="table-wrapper">
+          <table class="table"><thead><tr>
+            <th>کد کالا</th><th>شرح کالا</th><th>طبقه</th><th>درخواست‌کننده</th>
+            <th>تعداد وارده</th><th>کسری / سرک</th><th>تاریخ ورود</th><th>وضعیت</th>
+          </tr></thead><tbody id="body-kasri"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══ CARGO FORM ═══ -->
+  <div id="page-form" class="page">
+    <div class="form-card">
+      <div class="form-card-title" id="formTitle">➕ ثبت کالای جدید</div>
+      <input type="hidden" id="editId">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">ردیف</label><input type="text" id="f-radif" class="form-input"></div>
+        <div class="form-group"><label class="form-label">کد کالا <span class="required">*</span></label><input type="text" id="f-kod_kala" class="form-input"></div>
+        <div class="form-group"><label class="form-label">تاریخ فعال‌سازی کد کالا</label><input type="text" id="f-tarikh_faalsazi" class="form-input" placeholder="1403/01/01"></div>
+        <div class="form-group"><label class="form-label">شماره اعلام نیاز</label><input type="text" id="f-shomare_elam_niaz" class="form-input"></div>
+        <div class="form-group"><label class="form-label">شماره درخواست خرید</label><input type="text" id="f-shomare_darkhast_kharid" class="form-input"></div>
+        <div class="form-group"><label class="form-label">تاریخ صدور درخواست خرید</label><input type="text" id="f-tarikh_sodur_darkhast" class="form-input" placeholder="1403/01/01"></div>
+        <div class="form-group"><label class="form-label">تاریخ تصویب درخواست خرید</label><input type="text" id="f-tarikh_tasvib_darkhast" class="form-input" placeholder="1403/01/01"></div>
+        <div class="form-group"><label class="form-label">کسری تعدادی اعلام نیاز</label><input type="text" id="f-kasri_tedadi" class="form-input"></div>
+        <div class="form-group">
+          <label class="form-label">ثبت در گزارش خرید</label>
+          <select id="f-sabt_gozaresh_kharid" class="form-input"><option value="">انتخاب</option><option>√</option><option>-</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">تاریخ صدور مجوز</label><input type="text" id="f-tarikh_sodur_mojaz" class="form-input" placeholder="1403/01/01"></div>
+        <div class="form-group"><label class="form-label">شماره رسید انبار</label><input type="text" id="f-shomare_rasid_anbar" class="form-input"></div>
+        <div class="form-group">
+          <label class="form-label">طبقه کالا</label>
+          <select id="f-tabaghe_kala" class="form-input">
+            <option value="">انتخاب کنید</option>
+            <option>ملزومات مصرفی</option><option>ملزومات مصرفی فنی</option>
+            <option>قطعات وتاسیسات مکانیکی</option><option>قطعات وتاسیسات الکتریکی</option>
+            <option>ابزارآلات</option><option>پیچ ومهره واتصالات</option>
+            <option>مواد آزمایشگاهی</option><option>ملزومات آزمایشگاهی</option>
+            <option>ملزومات اداری</option><option>ملزومات بسته بندی</option>
+            <option>مواد اولیه</option><option>محصول</option><option>اموال</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">نوع ورود</label>
+          <select id="f-noe_vorod" class="form-input"><option value="">انتخاب</option><option>خرید کالا</option><option>برگشت از مصرف</option><option>انتقال</option><option>سایر</option></select>
+        </div>
+        <div class="form-group full-width"><label class="form-label">شرح کالا <span class="required">*</span></label><input type="text" id="f-sharh_kala" class="form-input"></div>
+        <div class="form-group"><label class="form-label">واحد سنجش</label><input type="text" id="f-vahed_sanjesh" class="form-input"></div>
+        <div class="form-group"><label class="form-label">تعداد وارده</label><input type="number" id="f-tedad_varede" class="form-input"></div>
+        <div class="form-group">
+          <label class="form-label">درخواست‌کننده</label>
+          <select id="f-darkhast_konande" class="form-input">
+            <option value="">انتخاب کنید</option>
+            <option>واحد پروژه</option><option>واحد فنی ومهندسی</option><option>واحد IT</option>
+            <option>واحد برنامه ریزی وانبار</option><option>واحد مالی</option>
+            <option>واحد تحقیق وتوسعه</option><option>واحد حراست</option><option>واحد تولید</option>
+            <option>واحد منابع انسانی</option><option>واحد اداری وپشتیبانی</option>
+            <option>مدیریت کارخانه</option><option>واحد بازرگانی</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">تامین‌کننده</label><input type="text" id="f-tamin_konande" class="form-input"></div>
+        <div class="form-group"><label class="form-label">تاریخ ورود به انبار</label><input type="text" id="f-tarikh_vorod_anbar" class="form-input" placeholder="1403/01/01"></div>
+        <div class="form-group">
+          <label class="form-label">وضعیت رسید</label>
+          <select id="f-vaziat_rasid" class="form-input"><option value="">انتخاب</option><option>رسید شده</option><option>در انتظار رسید</option><option>مرجوعی</option><option>ناقص</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">تاریخ عودت به بازرگانی</label><input type="text" id="f-tarikh_odat" class="form-input" placeholder="1403/01/01"></div>
+        <div class="form-group">
+          <label class="form-label">مرحله فرآیند</label>
+          <select id="f-marhale_farayand" class="form-input"><option value="">انتخاب</option><option>بسته</option><option>باز</option><option>در جریان</option></select>
+        </div>
+        <div class="form-group full-width"><label class="form-label">توضیحات</label><textarea id="f-tozihaat" class="form-input" rows="3"></textarea></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="submitForm()">💾 ذخیره</button>
+        <button class="btn btn-secondary" onclick="clearForm()">🗑️ پاک کردن</button>
+        <button class="btn btn-outline" onclick="showPage('list')">↩️ بازگشت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ USERS ═══ -->
+  <div id="page-users" class="page">
+    <div class="form-card">
+      <div class="form-card-title">👥 افزودن کاربر جدید</div>
+      <div class="form-grid" style="grid-template-columns:repeat(5,1fr)">
+        <div class="form-group"><label class="form-label">نام کاربری</label><input type="text" id="u-username" class="form-input"></div>
+        <div class="form-group"><label class="form-label">رمز عبور</label><input type="password" id="u-password" class="form-input"></div>
+        <div class="form-group">
+          <label class="form-label">نقش</label>
+          <select id="u-role" class="form-input"><option value="viewer">بیننده</option><option value="editor">ویرایشگر</option><option value="admin">مدیر</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">واحد سازمانی</label>
+          <select id="u-vahed" class="form-input">
+            <option value="">بدون واحد</option>
+            <option>واحد پروژه</option><option>واحد فنی ومهندسی</option><option>واحد IT</option>
+            <option>واحد برنامه ریزی وانبار</option><option>واحد مالی</option>
+            <option>واحد تحقیق وتوسعه</option><option>واحد حراست</option><option>واحد تولید</option>
+            <option>واحد منابع انسانی</option><option>واحد اداری وپشتیبانی</option>
+            <option>مدیریت کارخانه</option><option>واحد بازرگانی</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">&nbsp;</label><button class="btn btn-primary" onclick="addUser()">➕ افزودن</button></div>
+      </div>
+    </div>
+    <div class="data-card" style="padding:0">
+      <table class="table">
+        <thead><tr><th>#</th><th>نام کاربری</th><th>نقش</th><th>واحد سازمانی</th><th>تاریخ ایجاد</th><th>عملیات</th></tr></thead>
+        <tbody id="usersBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div id="toast" class="toast"></div>
+
+<div id="modal" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <h3>⚠️ تایید حذف</h3>
+    <p>آیا از حذف این مورد مطمئن هستید؟ این عملیات قابل بازگشت نیست.</p>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="confirmDelete">بله، حذف کن</button>
+      <button class="btn btn-secondary" onclick="closeModal()">لغو</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
